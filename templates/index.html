@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Automated Anti-Phishing Detection System</title>
+    <style>
+        :root {
+            --bg: #f4f6f9;
+            --card: #ffffff;
+            --text: #1f2937;
+            --muted: #6b7280;
+            --primary: #1d4ed8;
+            --primary-hover: #1e40af;
+            --danger-bg: #fef2f2;
+            --danger-border: #ef4444;
+            --danger-text: #991b1b;
+            --safe-bg: #ecfdf5;
+            --safe-border: #10b981;
+            --safe-text: #065f46;
+            --warn-bg: #fffbeb;
+            --warn-border: #f59e0b;
+            --warn-text: #92400e;
+            --border: #e5e7eb;
+        }
+        * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+        body { background: var(--bg); color: var(--text); margin: 0; padding: 24px; }
+        .container { max-width: 980px; margin: 0 auto; }
+        .header { text-align: center; margin-bottom: 24px; }
+        .header h1 { margin: 0 0 8px; font-size: 1.75rem; color: #111827; }
+        .header p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 20px 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        .scan-form { display: flex; gap: 10px; flex-wrap: wrap; }
+        .scan-form input[type="text"] {
+            flex: 1;
+            min-width: 260px;
+            padding: 12px 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 1rem;
+        }
+        .scan-form button {
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            padding: 12px 22px;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .scan-form button:hover { background: var(--primary-hover); }
+        .result-box { border-left: 5px solid; padding: 18px 20px; border-radius: 8px; }
+        .result-phishing { background: var(--danger-bg); border-color: var(--danger-border); color: var(--danger-text); }
+        .result-legit { background: var(--safe-bg); border-color: var(--safe-border); color: var(--safe-text); }
+        .result-warn { background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn-text); }
+        .result-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+        .verdict { font-size: 1.35rem; font-weight: 700; margin: 0; }
+        .badge {
+            padding: 4px 12px;
+            border-radius: 999px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            background: rgba(0,0,0,0.08);
+        }
+        .meta-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 12px;
+            margin-top: 14px;
+            padding-top: 12px;
+            border-top: 1px solid rgba(0,0,0,0.1);
+            font-size: 0.9rem;
+        }
+        .brand-alert {
+            margin-top: 14px;
+            padding: 12px 14px;
+            background: #991b1b;
+            color: #ffffff;
+            border-radius: 6px;
+            font-size: 0.92rem;
+            font-weight: 500;
+        }
+        .brand-ok {
+            margin-top: 14px;
+            padding: 8px 12px;
+            background: rgba(255,255,255,0.65);
+            border-radius: 6px;
+            font-size: 0.88rem;
+            color: #1f2937;
+        }
+        .xai-panel {
+            margin-top: 16px;
+            background: #ffffff;
+            color: #1f2937;
+            padding: 14px 16px;
+            border-radius: 8px;
+            border: 1px solid rgba(0,0,0,0.1);
+        }
+        .xai-panel h4 { margin: 0 0 10px; font-size: 0.98rem; color: #111827; }
+        .bar-wrap { background: #e5e7eb; border-radius: 6px; height: 8px; width: 100px; display: inline-block; vertical-align: middle; overflow: hidden; }
+        .bar-fill { background: #1d4ed8; height: 100%; }
+        .tag-risk { background: #fee2e2; color: #991b1b; padding: 2px 7px; border-radius: 4px; font-size: 0.8rem; font-weight: 600; }
+        .tag-safe { background: #d1fae5; color: #065f46; padding: 2px 7px; border-radius: 4px; font-size: 0.8rem; font-weight: 600; }
+        .disclaimer {
+            margin-top: 14px;
+            font-size: 0.82rem;
+            color: #374151;
+            background: rgba(255,255,255,0.75);
+            padding: 8px 12px;
+            border-radius: 6px;
+        }
+        table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+        th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+        th { color: var(--muted); font-weight: 600; }
+        .url-cell { max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .pill-phish { color: #991b1b; background: #fee2e2; padding: 2px 8px; border-radius: 6px; font-weight: 600; }
+        .pill-legit { color: #065f46; background: #d1fae5; padding: 2px 8px; border-radius: 6px; font-weight: 600; }
+        .pill-err { color: #92400e; background: #fef3c7; padding: 2px 8px; border-radius: 6px; font-weight: 600; }
+        #loadingMsg { display: none; margin-top: 10px; color: var(--primary); font-weight: 500; font-size: 0.92rem; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>Automated Anti-Phishing Detection System</h1>
+        <p>Real-Time Web Scraping, Brand Spoof Detection &amp; Explainable Machine Learning</p>
+    </div>
+
+    <div class="card">
+        <form class="scan-form" method="POST" action="/" onsubmit="document.getElementById('loadingMsg').style.display='block';">
+            <input type="text" name="url" placeholder="Enter URL to scan (e.g., https://gtbank.com)" value="{{ submitted_url }}" required>
+            <button type="submit">Scan URL</button>
+        </form>
+        <div id="loadingMsg">Validating URL, checking brand identity, scraping live HTML, and computing XAI feature weights...</div>
+    </div>
+
+    {% if result %}
+    <div class="card">
+        {% if result.status == "COMPLETED" %}
+            <div class="result-box {{ 'result-phishing' if result.is_phishing else 'result-legit' }}">
+                <div class="result-header">
+                    <h2 class="verdict">{{ result.predicted_class }}</h2>
+                    <span class="badge">Confidence: {{ result.confidence_score }}%</span>
+                </div>
+
+                <div class="meta-grid">
+                    <div><strong>Final URL:</strong><br><span style="word-break:break-all;">{{ result.final_url }}</span></div>
+                    <div><strong>Page Title:</strong><br>{{ result.brand_check.page_title }}</div>
+                    <div><strong>Classifier:</strong><br>{{ result.model_name }}</div>
+                    <div><strong>Response Time:</strong><br>{{ result.response_time_seconds }}s</div>
+                </div>
+
+                {% if result.brand_check.impersonation_detected %}
+                    {% for alert in result.brand_check.alerts %}
+                    <div class="brand-alert">{{ alert }}</div>
+                    {% endfor %}
+                {% else %}
+                    <div class="brand-ok">
+                        <strong>Brand Identity Check:</strong> No brand impersonation or domain typosquatting detected.
+                    </div>
+                {% endif %}
+
+                <div class="xai-panel">
+                    <h4>Explainable AI (XAI) &mdash; Top Contributing Features</h4>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Feature</th>
+                                <th>Signal Type</th>
+                                <th>Observed Evidence</th>
+                                <th>Model Weight</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in result.xai_factors %}
+                            <tr>
+                                <td><strong>{{ item.feature }}</strong></td>
+                                <td>
+                                    {% if item.direction == 'Phishing Risk' %}
+                                        <span class="tag-risk">{{ item.direction }}</span>
+                                    {% else %}
+                                        <span class="tag-safe">{{ item.direction }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ item.detail }}</td>
+                                <td>
+                                    <div class="bar-wrap">
+                                        <div class="bar-fill" style="width: {{ [item.importance_pct * 4, 100]|min }}%;"></div>
+                                    </div>
+                                    <span style="margin-left:6px; font-weight:600;">{{ item.importance_pct }}%</span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="disclaimer">
+                    <strong>Advisory Notice:</strong> This prediction is probabilistic and based on real-time URL, HTTP header, brand-domain consistency, and static HTML structural features. Always verify sensitive links through official channels.
+                </div>
+            </div>
+        {% else %}
+            <div class="result-box result-warn">
+                <div class="result-header">
+                                      <h2 class="verdict">{{ result.retrieval_status }}</h2>
+                    <span class="badge">Time: {{ result.response_time_seconds }}s</span>
+                </div>
+                <p style="margin: 10px 0 0;">{{ result.message }}</p>
+            </div>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <div class="card">
+        <h3 style="margin-top:0;">Recent Scan History (SQLite Audit Log)</h3>
+        {% if recent_scans %}
+        <div style="overflow-x:auto;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Submitted URL</th>
+                        <th>Status</th>
+                        <th>Classification</th>
+                        <th>Confidence</th>
+                        <th>Time (s)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for scan in recent_scans %}
+                    <tr>
+                        <td>#{{ scan.scan_id }}</td>
+                        <td class="url-cell" title="{{ scan.submitted_url }}">{{ scan.submitted_url }}</td>
+                        <td>{{ scan.retrieval_status }}</td>
+                        <td>
+                            {% if scan.predicted_class == 'Potentially Phishing' %}
+                                <span class="pill-phish">{{ scan.predicted_class }}</span>
+                            {% elif scan.predicted_class == 'Potentially Legitimate' %}
+                                <span class="pill-legit">{{ scan.predicted_class }}</span>
+                            {% else %}
+                                <span class="pill-err">Not Classified</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ scan.confidence_score ~ '%' if scan.confidence_score is not none else '-' }}</td>
+                        <td>{{ scan.response_time_seconds }}s</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+            <p style="color: var(--muted); margin:0;">No scans recorded yet. Submit a URL above to run your first live scan.</p>
+        {% endif %}
+    </div>
+</div>
+</body>
+</html>
+
